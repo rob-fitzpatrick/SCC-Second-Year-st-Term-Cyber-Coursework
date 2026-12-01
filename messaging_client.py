@@ -537,7 +537,7 @@ class MessagingClient:
         return record["public_info"]
 
 
-    def agree_key(self, peer_id: str, peer_info: dict) -> bytes:
+    def agree_key(self, peer_id: str, peer_info: dict) ->   bytes:
         # ROB: Symmetric encryption - shared symettrics key - esatablish it in agree_key
         # week 6 thurs lecture, and week 7 - share syymetric key over a public network  
         # LAB 7, LAB 8. hybrid encyrption
@@ -577,11 +577,24 @@ class MessagingClient:
         # 1. If you have no shared key with peer_id yet: look them up
         #    (GET /lookup/<peer_id>), verify their keys (verify_contact_keys),
         #    and agree a key (agree_key).
+        
 
+        key = self.state["keys"].get(peer_id)
+        if key == None:
+            rec = self._request("GET", f"/lookup/{peer_id}")
+            record = self.verify_contact_keys(peer_id, rec)
+            self.agree_key(peer_id, record)
+            key = self.state["keys"].get(peer_id)
+            key = b64d(key)
         # 2. Encrypt and authenticate the text with that key, so only peer_id
         #    can read it and any change is detected. Never reuse a nonce/IV with
         #    the same key, and use an authenticated mode (not ECB, not plain
         #    CBC/CTR).
+        nonce = os.urandom(12)
+        aesgcm 
+        ct = AESGCM.encrypt(nonce, text.encode("utf-8"), associated_data=None)
+
+
 
         # 3. Put it in an envelope (a dict) that includes "from" (your client
         #    ID) and "to" (peer_id), plus whatever the recipient needs to
@@ -603,6 +616,7 @@ class MessagingClient:
         shown as rejected).
         """
         # 1. Check the envelope is addressed to you ("to" is your client ID).
+        
 
         # 2. Decide what kind of envelope it is. If your design sends any
         #    key-setup envelopes (see agree_key), handle those here and return
