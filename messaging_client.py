@@ -651,7 +651,10 @@ class MessagingClient:
         # 2. Decrypt and check the message with that key. If the authentication
         #    check fails (the message was changed in transit), raise
         #    SecurityError.
-        text = AESGCM(key).decrypt(nonce, ct, None)
+        try:
+            text = AESGCM(key).decrypt(nonce, ct, None)
+        except Exception as e:
+            raise SecurityError(f"Decryption failed: {e}")
         # 3. Return the recovered text.
         return text.decode()
         raise NotImplementedError("TODO: unprotect_message")
