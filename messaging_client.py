@@ -639,12 +639,21 @@ class MessagingClient:
         # 1. Find the shared key for the sender ("from"). If you have no key for
         #    them, this message cannot be for an agreed conversation: raise
         #    SecurityError.
+        sender = envelope.get("from")
+        key = self.state["keys"][sender]
+        key = b64d(key)
+        nonce = envelope.get("nonce")
+        nonce = b64d(nonce)
+        ct = envelope.get("ciphertext")
+        ct = b64d(ct)
+
 
         # 2. Decrypt and check the message with that key. If the authentication
         #    check fails (the message was changed in transit), raise
         #    SecurityError.
-
+        text = AESGCM(key).decrypt(nonce, ct, None)
         # 3. Return the recovered text.
+        return text.decode()
         raise NotImplementedError("TODO: unprotect_message")
 
     # ----------------------------------------------------------------------
