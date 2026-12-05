@@ -499,17 +499,12 @@ def check_envelope(caller: str, envelope: dict) -> None:
     themselves who a message came from (see the client's unprotect_message).
     """
     # 1. Compare the envelope's "from" field with caller.
-
+    f = envelope.get("from")
     # 2. If they do not match, raise APIError(403, ...) so a user cannot send
     #    messages in another user's name. Add any other checks your design
     #    needs. Otherwise return (handle_send will queue the message).
-    raise NotImplementedError("TODO: check_envelope")
-
-
-
-
-
-
+    if caller != f:
+            raise APIError(403)
 
 # ===========================================================================
 # PROVIDED - MAY MODIFY: HTTP 
