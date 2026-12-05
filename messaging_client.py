@@ -585,21 +585,21 @@ class MessagingClient:
             record = self.verify_contact_keys(peer_id, rec)
             self.agree_key(peer_id, record)
             key = self.state["keys"].get(peer_id)
-            key = b64d(key)
+        key = b64d(key)
         # 2. Encrypt and authenticate the text with that key, so only peer_id
         #    can read it and any change is detected. Never reuse a nonce/IV with
         #    the same key, and use an authenticated mode (not ECB, not plain
         #    CBC/CTR).
         nonce = os.urandom(12)
-        aesgcm 
-        ct = AESGCM.encrypt(nonce, text.encode("utf-8"), associated_data=None)
-
-
-
+        aesgcm = AESGCM(key)
+        ct = aesgcm.encrypt(nonce, text.encode("utf-8"), associated_data=None)
+        b64Nonce = b64e(nonce)
+        b64Ct = b64e(ct)
         # 3. Put it in an envelope (a dict) that includes "from" (your client
         #    ID) and "to" (peer_id), plus whatever the recipient needs to
         #    decrypt it, and send it with POST /send.
-        raise NotImplementedError("TODO: send_message")
+        dictionary = {"from": self.client_id, "to": peer_id, "nonce": b64Nonce, "ciphertext":  b64Ct}
+        self._request("POST", "/send", dictionary)
 
 
     def handle_envelope(self, envelope: dict):
@@ -616,14 +616,17 @@ class MessagingClient:
         shown as rejected).
         """
         # 1. Check the envelope is addressed to you ("to" is your client ID).
+        x = envelope.get("to")
+        if self.client_id != x:
+            raise SecurityError
         
-
         # 2. Decide what kind of envelope it is. If your design sends any
         #    key-setup envelopes (see agree_key), handle those here and return
         #    None. You may add a helper function for that.
+        # I have no idea what this means
 
         # 3. For a normal message, call unprotect_message and return the text.
-        raise NotImplementedError("TODO: handle_envelope")
+        return self.unprotect_message(envelope)
 
     def unprotect_message(self, envelope: dict) -> str:
         # Decrryption - AES, CHACHA - use either
