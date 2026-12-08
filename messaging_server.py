@@ -281,13 +281,13 @@ def get_caller(req: Request) -> str:
     signature = (req.headers.get("signature"))
     # If not all headers are present, raise error (not checking if they are right, just if they are there)
     if not (client_id and nonce and signature):
-        raise APIError(401)
+        raise APIError(401, "bad ehaders")
 
     try:
         nonce = b64d(nonce)
         signature = b64d(signature)
     except:
-        raise APIError(401)
+        raise APIError(401, "bad decode")
     # 2. Look up that user's registered public information in USERS, and check
     #    the proof against it. Think about what stops someone replaying a copy
     #    of an earlier request. Hold LOCK while reading shared state.
@@ -295,7 +295,7 @@ def get_caller(req: Request) -> str:
     # Using lock to prevent concurrent accerss? if the id isnt a user - raise error
     with LOCK:
         if client_id not in USERS:
-            raise APIError(401)
+            raise APIError(401, "no client id found")
 
         # else, get their info out
         userInfo = USERS[client_id]
@@ -310,12 +310,12 @@ def get_caller(req: Request) -> str:
         public_key_sign.verify(signature, message)
     # Raise invalid signature if not
     except (cryptography.exceptions.InvalidSignature, ValueError, TypeError):
-        raise APIError(401)
+        raise APIError(401, "errors")
 
     # I have added this to add a layer of protection, as if soemeone gets all the login details, then they could login again and again, but they cannot spoof an random nonce so then this checks against all the nonces that have been in the nonces set i have created at the top
     with LOCK:
         if (client_id, nonce) in NONCES:
-            raise APIError(401)
+            raise APIError(401, "Duplication")
         NONCES.add((client_id, nonce))
 
     

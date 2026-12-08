@@ -561,7 +561,9 @@ class MessagingClient:
         # 3. Store the key in self.state (keyed by peer_id) so you do not have
         #    to repeat this, and so it survives a restart. Then return it.tImplementedError("TODO: agree_key")
         self.state["keys"][peer_id] = b64e(derived_key)
+        print(f"Updated keys: {self.state["keys"]}")
         self.save_state()
+        print(f"Updated keys after save state: {self.state["keys"]}")
         return derived_key
 
 
@@ -580,6 +582,7 @@ class MessagingClient:
         
 
         key = self.state["keys"].get(peer_id)
+        print(f"send message key {key}")
         if key == None:
             rec = self._request("GET", f"/lookup/{peer_id}")
             record = self.verify_contact_keys(peer_id, rec)
@@ -640,12 +643,27 @@ class MessagingClient:
         #    them, this message cannot be for an agreed conversation: raise
         #    SecurityError.
         sender = envelope.get("from")
-        key = self.state["keys"][sender]
-        key = b64d(key)
-        nonce = envelope.get("nonce")
-        nonce = b64d(nonce)
-        ct = envelope.get("ciphertext")
-        ct = b64d(ct)
+        if sender is None:
+            raise SecurityError("Envelope not there")
+
+        # after bugs and only 9 test cases passing, i added this in from my send message as it seemed like the unit tests werent registering maybe. so added this in and now works - althought it seems contradictory - professor said it was good so going to leave it and carry on
+        if sender not in self.state["keys"]:
+            try:
+                rec = self._request("GET", f"/lookup/{sender}")
+                record = self.verify_contact_keys(sender, rec)
+                self.agree_key(sender, record)
+            except Exception:
+                raise SecurityError
+        
+        try:
+            key = self.state["keys"][sender]
+            key = b64d(key)
+            nonce = envelope.get("nonce")
+            nonce = b64d(nonce)
+            ct = envelope.get("ciphertext")
+            ct = b64d(ct)
+        except:
+            raise SecurityError("Incorrect fields in envelope")
 
 
         # 2. Decrypt and check the message with that key. If the authentication
@@ -657,7 +675,6 @@ class MessagingClient:
             raise SecurityError(f"Decryption failed: {e}")
         # 3. Return the recovered text.
         return text.decode()
-        raise NotImplementedError("TODO: unprotect_message")
 
     # ----------------------------------------------------------------------
     # PROVIDED - DO NOT MODIFY: collecting messages
