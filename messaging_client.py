@@ -533,12 +533,13 @@ class MessagingClient:
         except:
             raise SecurityError
         tempHashId = hashlib.sha256(decoded_public_key_exchange + decoded_public_key_sign).hexdigest()
-        
+
+        # second attack try - key substitution - as it skips the check that the keys match - so a mallory key subsitiute can be accepted.
         if self.insecure == True:
             return record["public_info"]
         
         if tempHashId != peer_id:
-            raise SecurityError
+            raise SecurityError("keys dont match peer id")
         
         # 3. Return the verified public information.
         return record["public_info"]
@@ -595,20 +596,23 @@ class MessagingClient:
             record = self.verify_contact_keys(peer_id, rec)
             self.agree_key(peer_id, record)
             key = self.state["keys"].get(peer_id)
-        key = b64d(key)
-        # 2. Encrypt and authenticate the text with that key, so only peer_id
-        #    can read it and any change is detected. Never reuse a nonce/IV with
-        #    the same key, and use an authenticated mode (not ECB, not plain
-        #    CBC/CTR).
-        nonce = os.urandom(12)
-        aesgcm = AESGCM(key)
-        ct = aesgcm.encrypt(nonce, text.encode("utf-8"), associated_data=None)
-        b64Nonce = b64e(nonce)
-        b64Ct = b64e(ct)
-        # 3. Put it in an envelope (a dict) that includes "from" (your client
-        #    ID) and "to" (peer_id), plus whatever the recipient needs to
-        #    decrypt it, and send it with POST /send.
-        dictionary = {"from": self.client_id, "to": peer_id, "nonce": b64Nonce, "ciphertext":  b64Ct}
+        if self.insecure:
+            dictionary = {"from": self.client_id, "to": peer_id, "text": text}
+        else:
+            key = b64d(key)
+            # 2. Encrypt and authenticate the text with that key, so only peer_id
+            #    can read it and any change is detected. Never reuse a nonce/IV with
+            #    the same key, and use an authenticated mode (not ECB, not plain
+            #    CBC/CTR).
+            nonce = os.urandom(12)
+            aesgcm = AESGCM(key)
+            ct = aesgcm.encrypt(nonce, text.encode("utf-8"), associated_data=None)
+            b64Nonce = b64e(nonce)
+            b64Ct = b64e(ct)
+            # 3. Put it in an envelope (a dict) that includes "from" (your client
+            #    ID) and "to" (peer_id), plus whatever the recipient needs to
+            #    decrypt it, and send it with POST /send.
+            dictionary = {"from": self.client_id, "to": peer_id, "nonce": b64Nonce, "ciphertext":  b64Ct}
         self._request("POST", "/send", dictionary)
 
 
@@ -661,7 +665,8 @@ class MessagingClient:
                 self.agree_key(sender, record)
             except Exception:
                 raise SecurityError
-        
+        if self.insecure:
+            return envelope["text"]
         try:
             key = self.state["keys"][sender]
             key = b64d(key)
