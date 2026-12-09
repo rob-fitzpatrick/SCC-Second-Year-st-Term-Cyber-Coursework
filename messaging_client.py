@@ -522,14 +522,21 @@ class MessagingClient:
         record["client_id"] == peer_id proves nothing.
         """
         # 1. Pull the public information out of the record.
-        public_key_exchange = record["public_info"]["X25519"]
-        public_key_sign = record["public_info"]["ED25519"]
-        # 2. Check it really belongs to peer_id. Think about how peer_id relates
-        #    to the keys (this is the check you designed in create_identity).
-        #    Raise SecurityError if the check fails.
-        decoded_public_key_exchange = b64d(public_key_exchange)
-        decoded_public_key_sign = b64d(public_key_sign)
+        try:
+            public_key_exchange = record["public_info"]["X25519"]
+            public_key_sign = record["public_info"]["ED25519"]
+            # 2. Check it really belongs to peer_id. Think about how peer_id relates
+            #    to the keys (this is the check you designed in create_identity).
+            #    Raise SecurityError if the check fails.
+            decoded_public_key_exchange = b64d(public_key_exchange)
+            decoded_public_key_sign = b64d(public_key_sign)
+        except:
+            raise SecurityError
         tempHashId = hashlib.sha256(decoded_public_key_exchange + decoded_public_key_sign).hexdigest()
+        
+        if self.insecure == True:
+            return record["public_info"]
+        
         if tempHashId != peer_id:
             raise SecurityError
         
