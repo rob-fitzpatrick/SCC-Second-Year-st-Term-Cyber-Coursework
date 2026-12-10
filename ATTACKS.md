@@ -27,11 +27,16 @@ script should print clearly whether the attack succeeded or failed.
 **Running the attack**
 
 ```
-<command to run the attack in normal mode>
-<command to run the attack in insecure mode>
+- Normal mode (server started without --insecure)
+python3 messaging_server.py
+python3 mailboxAttack.py
+
+- Insecure mode (server started with --insecure)
+python3 messaging_server.py --insecure
+python3 mailboxAttack.py
 ```
 
-Any set-up (which programs to start first, and in what order), or "None": ___
+Any set-up (which programs to start first, and in what order), or "None": Start messaging_server.py first in one terminal, wait for it to listen. Then run mailboxAttack.py in a second terminal. Now stop both. Restart messaging_server.py with --insecure after it, then run mailboxAttack.py again.
 
 **Expected output**
 - Normal mode (attack fails): ___
