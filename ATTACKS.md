@@ -39,8 +39,10 @@ python3 mailboxAttack.py
 Any set-up (which programs to start first, and in what order), or "None": Start messaging_server.py first in one terminal, wait for it to listen. Then run mailboxAttack.py in a second terminal. Now stop both. Restart messaging_server.py with --insecure after it, then run mailboxAttack.py again.
 
 **Expected output**
-- Normal mode (attack fails): ___
-- Insecure mode (attack succeeds): ___
+- Normal mode (attack fails): ATTACK FAILED
+bob receives [{'kind': 'message', 'from': 'bded62fe0fac10e1fd376aad3c57325965ceba7617936ca44e3dc8c89a2ab124', 'text': 'secret message!!'}]
+- Insecure mode (attack succeeds): ATTACK SUCCEEDED
+bob receives []
 
 **Defence**
 
