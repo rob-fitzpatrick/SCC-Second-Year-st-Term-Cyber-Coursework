@@ -107,7 +107,6 @@ from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-import cryptography.exceptions
 import os
 import json
 import ssl
@@ -307,10 +306,12 @@ def get_caller(req: Request) -> str:
         decoded_key_sign = b64d(encoded_key_sign)
         public_key_sign = Ed25519PublicKey.from_public_bytes(decoded_key_sign)
         message = encode_fields("auth_headers_request", req.method, req.path, req.raw_body, nonce)
+
+        # mailbox theft inital tryout - so someone can claim ot be someone else and not get checked
         if not INSECURE:
             public_key_sign.verify(signature, message)
     # Raise invalid signature if not
-    except (cryptography.exceptions.InvalidSignature, ValueError, TypeError):
+    except:
         raise APIError(401, "invalid signuature")
 
     # I have added this to add a layer of protection, as if soemeone gets all the login details, then they could login again and again, but they cannot spoof an random nonce so then this checks against all the nonces that have been in the nonces set i have created at the top
