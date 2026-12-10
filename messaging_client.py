@@ -323,6 +323,7 @@ class MessagingClient:
             "public_info": {"X25519": encoded_public_key_exchange, "ED25519": encoded_public_key_sign},        # the public values others need (public keys, etc.)
             "peers": {},              # a dictionary storing the verified public information of other peers you have connected to
             "keys": {},               # a dictionary storing the shared key you have agreed with each peer (as b64e text)
+            "NONCES": []
         })
 
         # 3. Set the client ID: a whitespace-free string you share out of band,
@@ -332,7 +333,7 @@ class MessagingClient:
         client_id = hashlib.sha256(public_key_exchange_bytes + public_key_sign_bytes).hexdigest()
         self.state["client_id"] = client_id# <set this>
 
-        print(self.state)
+        #print(self.state)
         # 4. Rebuild the key objects (and run on every later start too).
         self.load_keys()
 
@@ -533,10 +534,6 @@ class MessagingClient:
         except:
             raise SecurityError
         tempHashId = hashlib.sha256(decoded_public_key_exchange + decoded_public_key_sign).hexdigest()
-
-        # second attack try - key substitution - as it skips the check that the keys match - so a mallory key subsitiute can be accepted.
-        if self.insecure == True:
-            return record["public_info"]
         
         if tempHashId != peer_id:
             raise SecurityError("keys dont match peer id")
@@ -569,9 +566,9 @@ class MessagingClient:
         # 3. Store the key in self.state (keyed by peer_id) so you do not have
         #    to repeat this, and so it survives a restart. Then return it.tImplementedError("TODO: agree_key")
         self.state["keys"][peer_id] = b64e(derived_key)
-        print(f"Updated keys: {self.state["keys"]}")
+        #print(f"Updated keys: {self.state["keys"]}")
         self.save_state()
-        print(f"Updated keys after save state: {self.state["keys"]}")
+        #print(f"Updated keys after save state: {self.state["keys"]}")
         return derived_key
 
 
@@ -590,7 +587,7 @@ class MessagingClient:
         
 
         key = self.state["keys"].get(peer_id)
-        print(f"send message key {key}")
+        #print(f"send message key {key}")
         if key == None:
             rec = self._request("GET", f"/lookup/{peer_id}")
             record = self.verify_contact_keys(peer_id, rec)
@@ -663,7 +660,7 @@ class MessagingClient:
                 rec = self._request("GET", f"/lookup/{sender}")
                 record = self.verify_contact_keys(sender, rec)
                 self.agree_key(sender, record)
-            except Exception:
+            except:
                 raise SecurityError
         if self.insecure:
             return envelope["text"]
@@ -683,10 +680,20 @@ class MessagingClient:
         #    SecurityError.
         try:
             text = AESGCM(key).decrypt(nonce, ct, None)
-        except Exception as e:
-            raise SecurityError(f"Decryption failed: {e}")
+        except:
+            raise SecurityError("Decryption failed")
         # 3. Return the recovered text.
+
+        # Nonces check like the one i did in server to stop replay attacks
+        nonceencode = b64e(nonce)
+        with self.lock:
+            if nonce in self.state["NONCES"]:
+                raise SecurityError("Nonce duplicated/already used")
+            self.state["NONCES"].append(nonceencode)
+            self.save_state()
+    
         return text.decode()
+    
 
     # ----------------------------------------------------------------------
     # PROVIDED - DO NOT MODIFY: collecting messages
