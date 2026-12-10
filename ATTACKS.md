@@ -16,13 +16,13 @@ script should print clearly whether the attack succeeded or failed.
 
 ---
 
-## Attack 1: <name>
+## Attack 1: <Mailbox Theft>
 
 | | |
 |---|---|
-| Security requirement targeted | <which SR (SR1-SR5), and what it requires> |
-| What the attacker achieves | ___ |
-| What the attacker can do (under the threat model) | ___ |
+| Security requirement targeted | <SR2, The user can not make a request as another user - server can authenticate the client. Verifies which registered client is requesting. This is so that other users can not access another users resources/messages/mailbox> |
+| What the attacker achieves | So if this was in normal mode, so the server does not have --insecure passed in, mallorys spoofed /GET request for bobs mailbox will be rejected with HTTP 401. This means that bobs messages remain intact and not stolen. When the server has --insecure after it, mallory can read and steal bobs mailbox so that when bob goes to read it - or poll is called - it returns an empty list. This is because it skips the signature verification. |
+| What the attacker can do (under the threat model) | Mallory is a client who is valid and a registered client who can send requests with her own ED25519 key. She can can learn (like any user) bobs client id. However, with the insecure server mode, she can set it as her own id and not have it be verfied - so she does not need bobs Ed25519 private signing key. As signature verification is skipped so she can make GET requests without needing bobs key. |
 
 **Running the attack**
 
