@@ -71,7 +71,7 @@ If you did not fully meet it, say what is missing instead.
 
 Limitations
 I think error checking could have been better, most errors are generic except Security Error, if I had known and researched different types that would have been better for debugging and for when errors happen.
-When envelopes are read, the mail box is cleared (why my mailbox attack is bad too)
+When envelopes are read, the mail box is cleared (why my mailbox attack is detrimental for the user too)
 
 --Insecure changes
 Mailbox attack changes the messaging_server in get_caller - skips signature check
