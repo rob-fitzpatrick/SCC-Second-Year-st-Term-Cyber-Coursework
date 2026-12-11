@@ -18,8 +18,6 @@ worked example showing the level of detail expected; replace it with your own.
 
 | Key | Algorithm | Long-term or short-term? | Held by | Used for | Created in (file, function, lines) |
 |---|---|---|---|---|---|
-| *(example)* User encryption key pair | RSA | Long-term | Each user (private); others hold the public half | Encrypting messages to this user so only the user can decrypt | messaging_client.py, create_identity, lines 00-00 |
-This is only an example of the detail and format expected, not a suggested design.
 | key agreement key pair | X25519  | Long-term | User holds private key, public key given to server and then to peers (when looked up) | the users private key and peers public creates the shared secret which is then the message key. Public half also creates client_id | messaging_client.py, create_identity (289-291), stored lines (321-323) |
 | Signing key pair | ED25519 | Long-term | Users holds private key, public key given to server and then to peers (when looked up) | Signing every authenticated request to server, server checks against registered key. Also used to create client_id | messaging_client.py, create_identity (294-295), stored (321-323) |
 | Peer shared key | X25519 exchange followed by HKDF, SHA256 32 bytes - derived key which is then used for the AESGCM| Long-term | Both clients, not server | Encrypting and Authenticating for send_message and then the reverse for decrypting it in unprotect_messsage | messaging_client.py, agree_key (557-570) |
