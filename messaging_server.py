@@ -506,7 +506,7 @@ def check_envelope(caller: str, envelope: dict) -> None:
     #    messages in another user's name. Add any other checks your design
     #    needs. Otherwise return (handle_send will queue the message).
     if caller != f:
-            raise APIError(403, "Invalid sneder - does not match caller")
+            raise APIError(403, "Invalid sender - does not match caller")
 
 # ===========================================================================
 # PROVIDED - MAY MODIFY: HTTP 

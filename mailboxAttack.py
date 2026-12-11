@@ -22,7 +22,7 @@ try:
     malllory.connect()
 
     # send message to bob into his mailbox on the server
-    alice.send_message(bob.client_id, "securet message")
+    alice.send_message(bob.client_id, "secret message!!")
     # save both ids
     Malloryid = malllory.client_id
     Bobid = bob.client_id
